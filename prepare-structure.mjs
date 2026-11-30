@@ -109,6 +109,7 @@ const maps = [
   ['photos-gallery.js', 'public/photos-gallery.js'],
   ['news-feed.js', 'public/news-feed.js'],
   ['home-news.js', 'public/home-news.js'],
+  ['files-list.js', 'public/files-list.js'],
   ['dark-theme.css', 'public/styles/dark-theme.css'],
   ['offline.html', 'public/offline.html'],
   ['icon-192.png', 'public/icons/icon-192.png'],

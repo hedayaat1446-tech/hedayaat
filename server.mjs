@@ -456,6 +456,74 @@ async function removeNewsImages(item) {
   if (item?.thumb) await rm(join(photosDir, item.thumb), { force: true });
 }
 
+// ---------- Documents / files uploaded from the admin panel ----------
+const filesDir = process.env.FILES_DIR || join(dataDir, 'files');
+const filesIndexFile = join(dataDir, 'files.json');
+const MAX_FILES = 500;
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const FILE_CATEGORIES = { governance: 'السياسات واللوائح', operational: 'الخطة التشغيلية', financial: 'التقارير المالية', annual: 'التقارير السنوية', other: 'ملف برابط فقط' };
+const FILE_TYPES = {
+  '.pdf': { mime: 'application/pdf', inline: true, sig: (b) => b.slice(0, 4).toString('latin1') === '%PDF' },
+  '.docx': { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', sig: (b) => b[0] === 0x50 && b[1] === 0x4b },
+  '.xlsx': { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', sig: (b) => b[0] === 0x50 && b[1] === 0x4b },
+  '.pptx': { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', sig: (b) => b[0] === 0x50 && b[1] === 0x4b },
+  '.jpg': { mime: 'image/jpeg', inline: true, sig: (b) => b[0] === 0xff && b[1] === 0xd8 },
+  '.png': { mime: 'image/png', inline: true, sig: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 }
+};
+let filesCache = null;
+
+async function readFilesIndex() {
+  if (filesCache) return filesCache;
+  try { const list = JSON.parse(await readFile(filesIndexFile, 'utf8')); filesCache = Array.isArray(list) ? list : []; }
+  catch { filesCache = []; }
+  return filesCache;
+}
+async function writeFilesIndex(list) {
+  await mkdir(dirname(filesIndexFile), { recursive: true });
+  const tmp = `${filesIndexFile}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(list, null, 2));
+  await rename(tmp, filesIndexFile);
+  filesCache = list;
+}
+function publicFiles(list, onlyListed) {
+  return [...list]
+    .filter((f) => !onlyListed || f.category !== 'other')
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    .map(({ id, file, ext, title, titleEn, description, category, date, size, originalName }) => ({
+      id, title, titleEn, description, category, categoryLabel: FILE_CATEGORIES[category] || '', date, size, ext: (ext || '').slice(1).toUpperCase(), originalName,
+      href: `/uploads/files/${file}`
+    }));
+}
+// Binary-safe body reader for file uploads.
+async function readRawBody(req, maxBytes) {
+  const announced = Number(req.headers['content-length'] || 0);
+  if (Number.isFinite(announced) && announced > maxBytes) throw requestError('body too large', 413);
+  return await new Promise((ok, fail) => {
+    const chunks = []; let total = 0; let done = false;
+    req.on('data', (c) => { if (done) return; total += c.length; if (total > maxBytes) { done = true; chunks.length = 0; fail(requestError('body too large', 413)); req.resume(); return; } chunks.push(c); });
+    req.on('end', () => { if (!done) ok(Buffer.concat(chunks)); });
+    req.on('error', (e) => { if (!done) fail(e); });
+  });
+}
+async function serveUploadedFile(req, res, pathname) {
+  const name = pathname.slice('/uploads/files/'.length);
+  if (!/^[a-f0-9-]{36}\.(pdf|docx|xlsx|pptx|jpg|png)$/.test(name)) throw requestError('bad file path', 404);
+  const ext = extname(name); const type = FILE_TYPES[ext];
+  const record = (await readFilesIndex()).find((f) => f.file === name);
+  const s = await stat(join(filesDir, name));
+  const dlName = (record?.originalName || name).replace(/[\r\n"]/g, '');
+  res.writeHead(200, {
+    ...BASE_SECURITY_HEADERS,
+    'Content-Type': type.mime,
+    'Content-Length': String(s.size),
+    'Cache-Control': 'public, max-age=86400',
+    'Content-Disposition': `${type.inline ? 'inline' : 'attachment'}; filename="file${ext}"; filename*=UTF-8''${encodeURIComponent(dlName)}`,
+    'Last-Modified': s.mtime.toUTCString()
+  });
+  if (req.method === 'HEAD') { res.end(); return; }
+  createReadStream(join(filesDir, name)).on('error', () => res.destroy()).pipe(res);
+}
+
 function parseRequestBody(req, text) {
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (contentType.includes('application/json')) return JSON.parse(text || '{}');
@@ -1595,6 +1663,61 @@ async function handleAdminApi(req, res, pathname) {
     return true;
   }
 
+  if (pathname === '/api/admin/files' && req.method === 'GET') {
+    json(res, 200, { ok: true, data: publicFiles(await readFilesIndex(), false), categories: FILE_CATEGORIES, persistentStorage: Boolean(process.env.DATA_DIR) });
+    return true;
+  }
+
+  // Upload: raw file bytes in the body; metadata in the query string.
+  if (pathname === '/api/admin/files' && req.method === 'POST') {
+    const q = new URL(req.url || '/', 'http://local').searchParams;
+    const originalName = cleanText(q.get('name'), 180) || 'file';
+    const ext = extname(originalName).toLowerCase().replace('.jpeg', '.jpg');
+    const type = FILE_TYPES[ext];
+    if (!type) { json(res, 422, { ok: false, message: 'نوع الملف غير مدعوم. الأنواع المسموحة: PDF وWord وExcel وPowerPoint والصور.' }); return true; }
+    let buf;
+    try { buf = await readRawBody(req, MAX_FILE_BYTES); }
+    catch (error) { json(res, error?.statusCode === 413 ? 413 : 400, { ok: false, message: error?.statusCode === 413 ? 'حجم الملف أكبر من 25 ميجابايت.' : 'تعذر استلام الملف.' }); return true; }
+    if (!buf.length || !type.sig(buf)) { json(res, 422, { ok: false, message: 'محتوى الملف لا يطابق نوعه، أو الملف تالف.' }); return true; }
+    const title = cleanText(q.get('title'), 200) || originalName.replace(/\.[^.]+$/, '');
+    const category = Object.hasOwn(FILE_CATEGORIES, q.get('category')) ? q.get('category') : 'other';
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(q.get('date') || '')) ? q.get('date') : new Date().toISOString().slice(0, 10);
+    try {
+      const list = await readFilesIndex();
+      if (list.length >= MAX_FILES) { json(res, 422, { ok: false, message: 'وصل عدد الملفات للحد الأعلى.' }); return true; }
+      const id = randomUUID(); const file = `${id}${ext}`;
+      await mkdir(filesDir, { recursive: true });
+      await writeFile(join(filesDir, file), buf);
+      const record = { id, file, ext, title, titleEn: cleanText(q.get('titleEn'), 200), description: cleanText(q.get('description'), 400), category, date, size: buf.length, originalName, createdAt: new Date().toISOString() };
+      await writeFilesIndex([...list, record]);
+      json(res, 200, { ok: true, message: 'تم رفع الملف.', data: publicFiles([record], false)[0] });
+    } catch (error) { console.error('file upload error:', error?.message || error); json(res, 500, { ok: false, message: 'تعذر حفظ الملف حاليًا.' }); }
+    return true;
+  }
+
+  if (pathname === '/api/admin/files/update' && req.method === 'POST') {
+    let body;
+    try { body = parseRequestBody(req, await readBody(req, 8 * 1024)); } catch { json(res, 400, { ok: false, message: 'طلب غير صالح.' }); return true; }
+    const list = await readFilesIndex(); const i = list.findIndex((f) => f.id === cleanText(body.id, 40));
+    if (i < 0) { json(res, 404, { ok: false, message: 'الملف غير موجود.' }); return true; }
+    const next = { ...list[i], title: cleanText(body.title, 200) || list[i].title, titleEn: cleanText(body.titleEn, 200), description: cleanText(body.description, 400) };
+    if (Object.hasOwn(FILE_CATEGORIES, body.category)) next.category = body.category;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(body.date || ''))) next.date = String(body.date);
+    const updated = [...list]; updated[i] = next;
+    try { await writeFilesIndex(updated); json(res, 200, { ok: true, message: 'تم حفظ التعديل.' }); } catch { json(res, 500, { ok: false, message: 'تعذر حفظ التعديل.' }); }
+    return true;
+  }
+
+  if (pathname === '/api/admin/files/delete' && req.method === 'POST') {
+    let body;
+    try { body = parseRequestBody(req, await readBody(req, 4 * 1024)); } catch { json(res, 400, { ok: false, message: 'طلب غير صالح.' }); return true; }
+    const list = await readFilesIndex(); const item = list.find((f) => f.id === cleanText(body.id, 40));
+    if (!item) { json(res, 404, { ok: false, message: 'الملف غير موجود أو تم حذفه مسبقًا.' }); return true; }
+    try { await writeFilesIndex(list.filter((f) => f.id !== item.id)); await rm(join(filesDir, item.file), { force: true }); json(res, 200, { ok: true, message: 'تم حذف الملف.' }); }
+    catch { json(res, 500, { ok: false, message: 'تعذر حذف الملف.' }); }
+    return true;
+  }
+
   json(res, 404, { ok: false, message: 'المسار غير موجود.' });
   return true;
 }
@@ -1775,6 +1898,16 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/participation' && req.method === 'POST') {
       await handleParticipationRequest(req, res);
+      return;
+    }
+
+    if (pathname === '/api/files' && req.method === 'GET') {
+      json(res, 200, { ok: true, data: publicFiles(await readFilesIndex(), true) }, { 'Cache-Control': 'no-cache' });
+      return;
+    }
+
+    if (pathname.startsWith('/uploads/files/') && (req.method === 'GET' || req.method === 'HEAD')) {
+      await serveUploadedFile(req, res, pathname);
       return;
     }
 

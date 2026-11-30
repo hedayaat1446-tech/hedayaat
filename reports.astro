@@ -14,7 +14,6 @@ const meta = {
         <span class="institution-eyebrow">الحوكمة</span>
         <div class="institution-icon"><i class="bi bi-file-earmark-bar-graph" aria-hidden="true"></i></div>
         <h1>{site.docs.reports.title}</h1>
-        <p>{site.docs.reports.subtitle}</p>
       </div>
     </section>
     <section id="financial-statements" class="institution-content">
@@ -40,9 +39,11 @@ const meta = {
         <div class="empty-state-actions"><a class="hp-btn" href="/governance/"><i class="bi bi-bank2" aria-hidden="true"></i> الانتقال إلى مركز الحوكمة</a></div>
       </div>
       )}
+      <div class="gov-files" data-files="financial" hidden></div>
       <a class="institution-back" href="/governance/"><i class="bi bi-arrow-right" aria-hidden="true"></i> العودة إلى مركز الحوكمة</a>
     </section>
   </main>
+  <script is:inline src="/files-list.js?v=1" defer></script>
   <style>
     :global(body){margin:0;background:#f7f4ee;color:#334137}.institution-page{min-height:100vh;background:linear-gradient(180deg,#fbfaf7 0%,#f5f1e8 100%);font-family:var(--font-family-arabic)}
     .institution-header{position:sticky;top:0;z-index:20;background:rgba(251,250,247,.96);border-bottom:1px solid rgba(102,122,82,.17);backdrop-filter:blur(12px)}.institution-header-inner{max-width:1180px;margin:auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:18px}.institution-brand img{display:block;width:190px;max-width:47vw;height:auto}.institution-home{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#16404F;font-weight:800;border:1px solid rgba(94,115,74,.22);padding:9px 16px;border-radius:999px;background:#fff}

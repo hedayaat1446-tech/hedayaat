@@ -118,6 +118,7 @@ const plannedByCategory = Object.fromEntries((governance.planned || []).map((ite
             </article>
           ))}
         </div>
+        <div class="gov-files" data-files="governance" hidden></div>
       </section>
 
       {[
@@ -134,6 +135,7 @@ const plannedByCategory = Object.fromEntries((governance.planned || []).map((ite
             <i class="bi bi-hourglass-split" aria-hidden="true"></i>
             <div><h3>{item?.status || 'Pending Publication'}</h3><p>{item?.message || 'Will be published after formal approval.'}</p></div>
           </div>
+          <div class="gov-files" data-files={key} hidden></div>
         </section>
       ))}
 
@@ -145,6 +147,7 @@ const plannedByCategory = Object.fromEntries((governance.planned || []).map((ite
       </div>
     </section>
   </main>
+  <script is:inline src="/files-list.js?v=1" defer></script>
 
   <script is:inline>
     document.addEventListener('DOMContentLoaded', () => {
