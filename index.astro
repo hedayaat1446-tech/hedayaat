@@ -7,11 +7,9 @@ const pillars = site.about.pillars || [];
 ---
 
 <BaseLayout meta={site.meta} lang="ar" dir="rtl">
-  <link slot="head" rel="preload" as="image" href="/hero-beam.webp" type="image/webp" fetchpriority="high" media="(min-width: 700px)" />
-  <link slot="head" rel="preload" as="image" href="/hero-beam-sm.webp" type="image/webp" fetchpriority="high" media="(max-width: 699.98px)" />
 
   <main id="main-content">
-    <section id="home" class="hero-section hero-photo hero-v6">
+    <section id="home" class="hero-section hero-photo hero-v6 hero-v7">
       <div class="hero-photo-img" aria-hidden="true"><div class="occasion-layer" data-occasion-layer data-enabled={String(site.occasions?.enabled !== false)} data-force={site.occasions?.force || ""} hidden></div></div>
       <div class="container hero-photo-inner">
         <div class="hero-photo-copy">

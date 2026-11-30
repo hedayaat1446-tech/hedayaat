@@ -83,6 +83,12 @@ body.authed .top{display:none}
 .ov-msg b{font-size:.92rem}.ov-msg span{font-size:.84rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-msg time{font-size:.75rem;color:var(--gold)}
 .ph-grid .empty,.nw-list .empty{grid-column:1/-1}
+.fl-list{display:grid;gap:10px}.fl-item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.fl-ic{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:.78rem;color:#fff;background:#16404F}.fl-ic.pdf{background:#C0453A}.fl-ic.docx{background:#2B5797}.fl-ic.xlsx{background:#217346}.fl-ic.pptx{background:#C4572B}.fl-ic.jpg,.fl-ic.png{background:#9C8E45}
+.fl-item h3{margin:0 0 3px;font-size:1rem}.fl-item .fl-meta{font-size:.82rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}.fl-tag{background:#F2EEE2;color:#6b5d22;border-radius:99px;padding:1px 9px;font-weight:700}
+.fl-edit{grid-column:1/-1;display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:6px}.fl-item.editing .fl-edit{display:grid}.fl-edit input,.fl-edit select{border:1px solid #cddbdd;border-radius:9px;padding:8px 10px;font:inherit;font-size:.88rem}
+.fl-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fl-chosen{font-size:.88rem;color:var(--teal);font-weight:700}
+@media(max-width:640px){.fl-item{grid-template-columns:44px minmax(0,1fr)}.fl-ic{width:44px;height:44px}.fl-item .item-actions{grid-column:1/-1}.fl-edit{grid-template-columns:1fr}}
 @media(max-width:1100px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){
   .app{grid-template-columns:1fr}
@@ -132,6 +138,7 @@ body.authed .top{display:none}
           <div class="side-group">المحتوى</div>
           <button class="btn tab" data-tab="news" data-title="الأخبار" data-sub="اكتبي الخبر هنا وينشر مباشرة في صفحة «آخر الأخبار» بالعربي والإنجليزي." type="button"><span class="ic" aria-hidden="true">📰</span>الأخبار</button>
           <button class="btn tab" data-tab="photos" data-title="معرض الصور" data-sub="ارفعي الصور هنا وتظهر مباشرة في صفحة «الصور» بالعربي والإنجليزي." type="button"><span class="ic" aria-hidden="true">🖼️</span>معرض الصور</button>
+          <button class="btn tab" data-tab="files" data-title="الملفات والوثائق" data-sub="ارفعي التقارير واللوائح والملفات، وتظهر تلقائيًا في الصفحة المناسبة بالموقع." type="button"><span class="ic" aria-hidden="true">📁</span>الملفات والوثائق</button>
           <div class="side-group">التواصل</div>
           <button class="btn tab" data-tab="messages" data-title="رسائل التواصل" data-sub="آخر 200 رسالة استقبلها نموذج الموقع." type="button"><span class="ic" aria-hidden="true">✉️</span>رسائل التواصل<span class="badge" data-badge="messages"></span></button>
           <button class="btn tab" data-tab="participation" data-title="طلبات المستفيدين" data-sub="الاقتراحات والاستفسارات والملاحظات مع إمكانية تحديث حالة الطلب." type="button"><span class="ic" aria-hidden="true">📥</span>طلبات المستفيدين<span class="badge" data-badge="participation"></span></button>
@@ -189,6 +196,36 @@ body.authed .top{display:none}
         </form>
         <div id="newsStatus" class="status muted" aria-live="polite"></div>
         <div id="newsList" class="nw-list"><div class="empty">جارٍ التحميل...</div></div>
+      </div>
+
+      <div id="filesPanel" class="card hidden">
+        <div class="toolbar"><div><h2>الملفات والوثائق</h2><p></p></div><div class="toolbar-actions"><button id="reloadFiles" class="btn btn-secondary" type="button">تحديث</button></div></div>
+        <div id="filesStorageNotice" class="status err hidden">تنبيه: التخزين الدائم غير مفعّل (DATA_DIR)، فالملفات قد تُحذف عند إعادة نشر الموقع.</div>
+        <form id="fileForm" class="ph-form" novalidate>
+          <div class="field wide">
+            <label class="ph-drop" id="fileDrop" for="fileInput">
+              <input id="fileInput" type="file" accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png" multiple />
+              <span style="font-size:1.8rem" aria-hidden="true">📄</span>
+              <strong>اضغطي لاختيار الملفات أو اسحبيها هنا</strong>
+              <span>PDF أو Word أو Excel أو PowerPoint أو صورة · حتى 25 ميجابايت للملف</span>
+            </label>
+            <div id="fileChosen" class="fl-chosen" style="margin-top:8px"></div>
+          </div>
+          <div class="field"><label for="fileTitle">عنوان الملف <small style="font-weight:400;color:var(--muted)">اختياري، وإذا تركتيه فاضي يكون اسم الملف</small></label><input id="fileTitle" maxlength="200" placeholder="مثال: القوائم المالية لعام 1446هـ" /></div>
+          <div class="field"><label for="fileCategory">مكان الظهور في الموقع</label><select id="fileCategory">
+            <option value="financial">التقارير المالية · صفحة التقارير ومركز الحوكمة</option>
+            <option value="governance">السياسات واللوائح · مركز الحوكمة</option>
+            <option value="operational">الخطة التشغيلية · مركز الحوكمة</option>
+            <option value="annual">التقارير السنوية · مركز الحوكمة</option>
+            <option value="other">ملف برابط فقط · ما يظهر في قائمة</option>
+          </select></div>
+          <div class="field"><label for="fileDesc">وصف قصير <small style="font-weight:400;color:var(--muted)">اختياري</small></label><input id="fileDesc" maxlength="400" /></div>
+          <div class="field"><label for="fileDate">التاريخ</label><input id="fileDate" type="date" /></div>
+          <div class="field wide"><div class="ph-actions"><button id="fileUpload" class="btn btn-primary" type="submit">رفع ونشر</button><div class="ph-progress hidden" id="fileProgress"><i></i></div></div></div>
+          <p class="ph-note wide">إذا اخترتي أكثر من ملف، كل ملف ياخذ اسمه عنوانًا، وتقدرين تعدلين العنوان بعد الرفع.</p>
+        </form>
+        <div id="filesStatus" class="status muted" aria-live="polite"></div>
+        <div id="filesList" class="fl-list"><div class="empty">جارٍ التحميل...</div></div>
       </div>
 
       <div id="photosPanel" class="card hidden">
@@ -619,7 +656,76 @@ body.authed .top{display:none}
       }catch(e){ if(e.status===401){showLogin();return;} newsList.innerHTML=''; setStatus(newsStatus,e.message,'err'); }
     }
     $('#reloadNews').addEventListener('click',()=>loadNews());
-    const loaders={overview:()=>loadOverview(),news:()=>loadNews(),photos:()=>loadPhotos(),messages:()=>loadMessages(),feedback:()=>loadFeedback(),satisfaction:()=>loadSatisfaction(),participation:()=>loadParticipation(),analytics:()=>loadAnalytics()};
+    // ---------- Files & documents ----------
+    const fileInput=$('#fileInput'), filesStatus=$('#filesStatus'), filesList=$('#filesList');
+    let pendingFiles=[], fileCats={};
+    $('#fileDate').value=new Date().toISOString().slice(0,10);
+    const fmtSize=(b)=>b>1048576?`${(b/1048576).toFixed(1)} ميجابايت`:`${Math.max(1,Math.round(b/1024))} كيلوبايت`;
+    function setPendingFiles(list){ pendingFiles=[...list]; $('#fileChosen').textContent=pendingFiles.length?pendingFiles.map(f=>`${f.name} (${fmtSize(f.size)})`).join(' · '):''; }
+    fileInput.addEventListener('change',()=>setPendingFiles(fileInput.files));
+    const fdrop=$('#fileDrop');
+    ['dragenter','dragover'].forEach(ev=>fdrop.addEventListener(ev,e=>{e.preventDefault();fdrop.classList.add('drag');}));
+    ['dragleave','drop'].forEach(ev=>fdrop.addEventListener(ev,e=>{e.preventDefault();fdrop.classList.remove('drag');}));
+    fdrop.addEventListener('drop',e=>setPendingFiles(e.dataTransfer.files));
+    function uploadOne(file,meta,onProgress){
+      return new Promise((ok,no)=>{
+        const qs=new URLSearchParams({name:file.name,...meta});
+        const x=new XMLHttpRequest(); x.open('POST','/api/admin/files?'+qs.toString()); x.withCredentials=true;
+        x.setRequestHeader('Content-Type','application/octet-stream');
+        x.upload.onprogress=e=>{ if(e.lengthComputable) onProgress(e.loaded/e.total); };
+        x.onload=()=>{ let r={}; try{ r=JSON.parse(x.responseText); }catch{} if(x.status===401){ const e=new Error('401'); e.status=401; no(e); return; } if(x.status>=200&&x.status<300&&r.ok) ok(r); else no(new Error(r.message||'تعذر رفع الملف.')); };
+        x.onerror=()=>no(new Error('انقطع الاتصال أثناء الرفع.'));
+        x.send(file);
+      });
+    }
+    $('#fileForm').addEventListener('submit',async(e)=>{
+      e.preventDefault();
+      if(!pendingFiles.length){ setStatus(filesStatus,'اختاري ملف واحد على الأقل.','err'); return; }
+      const big=pendingFiles.find(f=>f.size>25*1048576); if(big){ setStatus(filesStatus,`الملف «${big.name}» أكبر من 25 ميجابايت.`,'err'); return; }
+      const btn=$('#fileUpload'), bar=$('#fileProgress'), fill=bar.querySelector('i'); btn.disabled=true; bar.classList.remove('hidden');
+      let done=0; const failed=[]; const n=pendingFiles.length;
+      for(const [i,file] of pendingFiles.entries()){
+        setStatus(filesStatus,`جارٍ رفع ${i+1} من ${n}: ${file.name}`);
+        const meta={category:$('#fileCategory').value,date:$('#fileDate').value,description:$('#fileDesc').value};
+        if(n===1&&$('#fileTitle').value.trim()) meta.title=$('#fileTitle').value.trim();
+        try{ await uploadOne(file,meta,(f)=>{ fill.style.width=`${Math.round(((i+f)/n)*100)}%`; }); done++; }
+        catch(err){ if(err.status===401){ showLogin(); return; } failed.push(`${file.name}: ${err.message}`); }
+      }
+      fill.style.width='100%'; btn.disabled=false; setTimeout(()=>{bar.classList.add('hidden');fill.style.width='0';},700);
+      fileInput.value=''; setPendingFiles([]); if(!failed.length){ $('#fileTitle').value=''; $('#fileDesc').value=''; }
+      setStatus(filesStatus, failed.length?`تم رفع ${done}، وتعذر: ${failed.join(' · ')}`:`تم رفع ${done} ملف بنجاح ✓`, failed.length?'err':'ok');
+      loadFiles(true);
+    });
+    async function loadFiles(keep){
+      if(!keep) setStatus(filesStatus,'');
+      try{
+        const r=await api('/api/admin/files'); fileCats=r.categories||{};
+        $('#filesStorageNotice').classList.toggle('hidden',!!r.persistentStorage);
+        const list=r.data||[];
+        if(!list.length){ filesList.innerHTML='<div class="empty">ما فيه ملفات مرفوعة بعد.</div>'; return; }
+        filesList.innerHTML='';
+        list.forEach(f=>{
+          const el=document.createElement('div'); el.className='fl-item';
+          const abs=location.origin+f.href;
+          el.innerHTML=`<div class="fl-ic ${escH(f.ext.toLowerCase())}">${escH(f.ext)}</div>
+            <div><h3>${escH(f.title)}</h3><div class="fl-meta"><span class="fl-tag">${escH(f.categoryLabel)}</span><span>${escH(f.date)}</span><span>${fmtSize(f.size)}</span></div></div>
+            <div class="item-actions"><a class="btn btn-secondary btn-sm" href="${escH(f.href)}" target="_blank" rel="noopener">فتح</a><button type="button" class="btn btn-secondary btn-sm" data-copy>نسخ الرابط</button><button type="button" class="btn btn-secondary btn-sm" data-edit>تعديل</button><button type="button" class="btn btn-danger btn-sm" data-del>حذف</button></div>
+            <div class="fl-edit"><input data-f="title" value="${escH(f.title)}" placeholder="العنوان" /><select data-f="category">${Object.entries(fileCats).map(([k,v])=>`<option value="${k}"${k===f.category?' selected':''}>${escH(v)}</option>`).join('')}</select><input data-f="description" value="${escH(f.description||'')}" placeholder="وصف قصير" /><input data-f="date" type="date" value="${escH(f.date)}" /><div class="ph-row" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><button type="button" class="btn btn-primary btn-sm" data-save>حفظ</button><span class="fl-msg" style="font-size:.82rem"></span></div></div>`;
+          el.querySelector('[data-copy]').addEventListener('click',async(ev)=>{ try{ await navigator.clipboard.writeText(abs); ev.currentTarget.textContent='تم النسخ ✓'; }catch{ prompt('انسخي الرابط:',abs); } });
+          el.querySelector('[data-edit]').addEventListener('click',()=>el.classList.toggle('editing'));
+          el.querySelector('[data-save]').addEventListener('click',async(ev)=>{ const b=ev.currentTarget, msg=el.querySelector('.fl-msg'); b.disabled=true; const v=k=>el.querySelector(`[data-f="${k}"]`).value;
+            try{ await api('/api/admin/files/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:f.id,title:v('title'),category:v('category'),description:v('description'),date:v('date')})}); msg.textContent='تم الحفظ ✓'; msg.style.color='var(--ok)'; setTimeout(()=>loadFiles(true),600); }
+            catch(err){ if(err.status===401){showLogin();return;} msg.textContent=err.message; msg.style.color='var(--danger)'; } b.disabled=false; });
+          let armed=false,timer; const del=el.querySelector('[data-del]');
+          del.addEventListener('click',async()=>{ if(!armed){ armed=true; del.textContent='تأكيد الحذف؟'; timer=setTimeout(()=>{armed=false;del.textContent='حذف';},4000); return; }
+            clearTimeout(timer); del.disabled=true; try{ await api('/api/admin/files/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:f.id})}); el.remove(); if(!filesList.children.length) loadFiles(true); }
+            catch(err){ if(err.status===401){showLogin();return;} del.disabled=false; armed=false; del.textContent='حذف'; setStatus(filesStatus,err.message,'err'); } });
+          filesList.append(el);
+        });
+      }catch(e){ if(e.status===401){showLogin();return;} filesList.innerHTML=''; setStatus(filesStatus,e.message,'err'); }
+    }
+    $('#reloadFiles').addEventListener('click',()=>loadFiles());
+    const loaders={overview:()=>loadOverview(),news:()=>loadNews(),photos:()=>loadPhotos(),files:()=>loadFiles(),messages:()=>loadMessages(),feedback:()=>loadFeedback(),satisfaction:()=>loadSatisfaction(),participation:()=>loadParticipation(),analytics:()=>loadAnalytics()};
     function goTab(tab){
       const btn=document.querySelector(`.tab[data-tab="${tab}"]`); if(!btn) return;
       document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('active',x===btn); x.setAttribute('aria-selected', x===btn?'true':'false');});
