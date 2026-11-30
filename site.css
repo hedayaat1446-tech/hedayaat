@@ -4053,3 +4053,12 @@ body:has(.hero-v7) .hdr:not(.scrolled) .brand-en-name, body:has(.hero-v7) .hdr:n
 body:has(.hero-v7) .hdr:not(.scrolled) .brand-en-name span { color: rgba(241,235,218,.7) !important; }
 html[lang="en"] .hero-v7 .hero-photo-copy { width: min(100%, 860px); }
 html[lang="en"] .hero-v7 .hero-photo-title { font-size: clamp(2rem, 4vw, 3.5rem); text-wrap: pretty; }
+
+/* Hero v7: centered layout (chosen) */
+.hero-v7 .hero-photo-inner { justify-content: center; }
+.hero-v7 .hero-photo-copy, html[lang="en"] .hero-v7 .hero-photo-copy { width: min(100%, 980px); margin: 0 auto; align-items: center; text-align: center; }
+.hero-v7 .hero-photo-title { text-wrap: balance; }
+.hero-v7 .hero-photo-copy .hero-photo-title::after { margin-inline: auto; }
+.hero-v7 .hero-photo-lead { margin-inline: auto; }
+.hero-v7 .hero-photo-actions { justify-content: center; }
+.hero-v7 .occasion-greeting { align-self: center; }
