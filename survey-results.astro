@@ -1,0 +1,89 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import site from "../../content/site.json";
+
+// Results are typed in from the admin panel (نتائج الاستبانات) and loaded from /api/survey-results.
+const surveys = site.surveys || [];
+const meta = { ...site.meta, title: "نتائج الاستبانات | مؤسسة هدايات التعليمية", description: "نتائج قياس رضا المستفيدات والمتطوعات والشركاء والموظفات في مؤسسة هدايات التعليمية." };
+---
+<BaseLayout meta={meta} lang="ar" dir="rtl">
+  <main id="main-content" class="sr-page">
+    <section class="sv-hero" aria-labelledby="sr-title">
+      <span class="sv-kicker"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> رأيك يهمنا</span>
+      <h1 id="sr-title">نتائج الاستبانات</h1>
+    </section>
+
+    <section class="sr-body">
+      <div class="sr-grid" data-sr-grid data-count-label="مشاركة" data-lang="ar">
+        {surveys.map((s) => (
+          <article class="sr-card" data-slug={s.slug} hidden>
+            <div class="sr-ring" style="--p:0"><strong data-pct>–</strong></div>
+            <h2>{s.title}</h2>
+            <p class="sr-meta"><span data-count></span><span data-period></span></p>
+            <a href={`/surveys/${s.slug}/`}>شارك في الاستبيان <i class="bi bi-arrow-left-short" aria-hidden="true"></i></a>
+          </article>
+        ))}
+      </div>
+      <div class="sr-empty" data-sr-empty hidden>
+        <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+        <p>تُنشر نتائج الاستبانات هنا فور اعتمادها. شاركنا رأيك الآن:</p>
+        <div>{surveys.map((s) => <a href={`/surveys/${s.slug}/`}>{s.title}</a>)}</div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<script is:inline>
+(function () {
+  var grid = document.querySelector('[data-sr-grid]'); if (!grid) return;
+  var empty = document.querySelector('[data-sr-empty]');
+  var en = grid.dataset.lang === 'en', label = grid.dataset.countLabel;
+  fetch('/api/survey-results', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : { data: {} }; })
+    .catch(function () { return { data: {} }; })
+    .then(function (res) {
+      var d = (res && res.data) || {}, shown = 0;
+      grid.querySelectorAll('[data-slug]').forEach(function (card) {
+        var r = d[card.dataset.slug]; if (!r) return;
+        shown++; card.hidden = false;
+        var p = Math.max(0, Math.min(100, Number(r.percent) || 0));
+        card.querySelector('.sr-ring').style.setProperty('--p', p);
+        card.querySelector('[data-pct]').textContent = (Math.round(p * 10) / 10) + '%';
+        card.querySelector('[data-count]').textContent = r.count ? Number(r.count).toLocaleString('en-US') + ' ' + label : '';
+        card.querySelector('[data-period]').textContent = (en ? (r.periodEn || (/[\u0600-\u06FF]/.test(r.period || '') ? '' : r.period)) : r.period) || '';
+      });
+      if (!shown) { grid.hidden = true; empty.hidden = false; }
+    });
+})();
+</script>
+
+<style>
+  .sv-hero{padding:64px 20px 40px;text-align:center}
+  .sv-kicker{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:#EAF1F3;color:#16404F;font-weight:900}
+  .sv-hero h1{font-size:clamp(1.9rem,4.6vw,3.2rem);margin:18px 0 0;color:#16404F;font-weight:950}
+  .sr-body{max-width:1100px;margin:auto;padding:36px 16px 72px}
+  .sr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+  .sr-card{background:#fff;border:1px solid rgba(22,64,79,.12);border-radius:20px;padding:26px 20px 22px;text-align:center;box-shadow:0 14px 34px rgba(22,64,79,.06);display:flex;flex-direction:column;align-items:center}
+  .sr-card[hidden]{display:none}
+  .sr-ring{--p:0;width:128px;height:128px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#C9AE5D calc(var(--p)*1%),#EEF2F3 0);position:relative}
+  .sr-ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#fff}
+  .sr-ring strong{position:relative;font-size:1.9rem;font-weight:950;color:#16404F;direction:ltr}
+  .sr-card h2{font-size:1.08rem;color:#16404F;font-weight:900;margin:18px 0 6px;line-height:1.6}
+  .sr-meta{margin:0 0 14px;color:#5f6d70;font-size:.9rem;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px}
+  .sr-meta span:empty{display:none}
+  .sr-card a{margin-top:auto;color:#16404F;font-weight:800;text-decoration:none;font-size:.92rem}
+  .sr-card a:hover{color:#8a7430}
+  .sr-empty{text-align:center;background:#fff;border:1px solid rgba(22,64,79,.12);border-radius:20px;padding:40px 20px}
+  .sr-empty>i{font-size:2.2rem;color:#C9AE5D}
+  .sr-empty p{color:#4f5f63;margin:12px 0 18px;line-height:1.9}
+  .sr-empty div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  .sr-empty a{padding:10px 16px;border-radius:999px;border:1px solid rgba(22,64,79,.18);color:#16404F;font-weight:800;text-decoration:none}
+  :global(html[data-theme="dark"]) .sv-hero{background:linear-gradient(135deg,#123441,#0C2129)}
+  :global(html[data-theme="dark"]) .sv-kicker{background:rgba(255,255,255,.08);color:#D2B866}
+  :global(html[data-theme="dark"]) .sv-hero h1,:global(html[data-theme="dark"]) .sr-card h2,:global(html[data-theme="dark"]) .sr-ring strong,:global(html[data-theme="dark"]) .sr-card a,:global(html[data-theme="dark"]) .sr-empty a{color:#F1EBDA}
+  :global(html[data-theme="dark"]) .sr-card,:global(html[data-theme="dark"]) .sr-empty{background:#132b34;border-color:rgba(255,255,255,.12)}
+  :global(html[data-theme="dark"]) .sr-ring{background:conic-gradient(#C9AE5D calc(var(--p)*1%),rgba(255,255,255,.1) 0)}
+  :global(html[data-theme="dark"]) .sr-ring::before{background:#132b34}
+  :global(html[data-theme="dark"]) .sr-meta,:global(html[data-theme="dark"]) .sr-empty p{color:rgba(241,235,218,.72)}
+  @media(max-width:620px){.sv-hero{padding:42px 14px 30px}.sr-body{padding:22px 12px 56px}}
+</style>

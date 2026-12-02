@@ -25,6 +25,8 @@ const maps = [
   ['en-participation.astro', 'src/pages/en/participation.astro'],
   ['survey.astro', 'src/pages/surveys/[slug].astro'],
   ['en-survey.astro', 'src/pages/en/surveys/[slug].astro'],
+  ['survey-results.astro', 'src/pages/surveys/results.astro'],
+  ['en-survey-results.astro', 'src/pages/en/surveys/results.astro'],
   ['en-board.astro', 'src/pages/en/board.astro'],
   ['en-governance.astro', 'src/pages/en/governance.astro'],
   ['en-transparency.astro', 'src/pages/en/transparency.astro'],

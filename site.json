@@ -92,7 +92,8 @@
         { "label": "قياس رضا المستفيدات", "href": "/surveys/beneficiaries/" },
         { "label": "قياس رضا المتطوعات", "href": "/surveys/volunteers/" },
         { "label": "قياس رضا الشركاء وأصحاب المصلحة", "href": "/surveys/partners/" },
-        { "label": "قياس رضا الموظفات", "href": "/surveys/staff/" }
+        { "label": "قياس رضا الموظفات", "href": "/surveys/staff/" },
+        { "label": "نتائج الاستبانات", "href": "/surveys/results/" }
       ]
     },
     {

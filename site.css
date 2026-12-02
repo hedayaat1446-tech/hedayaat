@@ -3123,7 +3123,7 @@ html[lang="en"] .hero-photo-title { font-family: Georgia, "Times New Roman", ser
   font-weight: 800; font-size: 1rem; text-decoration: none; transition: background .2s, transform .2s;
 }
 .hp-btn:hover, .hp-btn:focus-visible { background: #0F2F3B; color: #fff; transform: translateY(-1px); }
-.hp-btn--ghost { background: rgba(255,255,255,.75); color: #2F3D36; border-color: rgba(62,76,66,.25); }
+.hp-btn--ghost { background: rgba(255,255,255,.75); color: #16404F; border-color: rgba(62,76,66,.25); }
 .hp-btn--ghost:hover, .hp-btn--ghost:focus-visible { background: #fff; color: #16404F; border-color: #16404F; }
 .hp-btn--ghost i { font-size: 1.2rem; }
 .hero-photo .hero-license { margin-top: 20px; background: rgba(255,253,247,.85); }
@@ -3245,7 +3245,7 @@ html { scroll-padding-top: calc(var(--nav-h) + 24px); }
   --nav-h: 76px;
   --petrol: #16404F; --petrol-dark: #0F2F3B; --gold: #BEAE59; --gold-dark: #9C8E45;
   --cream: #FBF9F4; --cream-2: #F5F1E8; --teal: #286583; --sage: #96BDBC;
-  --ink: #2F3D36; --muted: #5B675F; --line: rgba(190,174,89,.26);
+  --ink: #16404F; --muted: #5B675F; --line: rgba(190,174,89,.26);
   --card: #FFFFFF; --r-lg: 22px; --r-md: 16px;
   --shadow-1: 0 1px 2px rgba(22,64,79,.05), 0 8px 24px rgba(22,64,79,.06);
   --shadow-2: 0 2px 6px rgba(22,64,79,.06), 0 18px 40px rgba(22,64,79,.12);
@@ -3726,7 +3726,7 @@ html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hero-photo-img { filter: none
   html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hero-eyebrow { color: #16404F !important; }
   html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hero-eyebrow { color: #8A7C36 !important; }
   html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hero-photo-lead { color: #3F4D45 !important; }
-  html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hp-btn--ghost { background: rgba(255,255,255,.8) !important; color: #2F3D36 !important; border-color: rgba(62,76,66,.25) !important; }
+  html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hp-btn--ghost { background: rgba(255,255,255,.8) !important; color: #16404F !important; border-color: rgba(62,76,66,.25) !important; }
   html[data-theme="dark"]:not(#_):not(#__) .hero-v6 .hp-btn:not(.hp-btn--ghost) { background: #16404F !important; color: #fff !important; border-color: #16404F !important; }
 }
 @media (max-width: 991.98px) {
@@ -3896,7 +3896,7 @@ html[data-theme="dark"]:not(#_):not(#__) .pg-item { background: #17333D !importa
 .nw-article h2 { margin: 0 0 20px; font-size: clamp(1.5rem, 3.2vw, 2.1rem); line-height: 1.5; font-weight: 900; color: #16404F; outline: none; }
 .nw-article-media { margin: 0 0 22px; }
 .nw-article-media img { width: 100%; height: auto; border-radius: 18px; display: block; }
-.nw-article-body p { margin: 0 0 16px; font-size: 1.06rem; line-height: 2.05; color: #334137; overflow-wrap: anywhere; }
+.nw-article-body p { margin: 0 0 16px; font-size: 1.06rem; line-height: 2.05; color: #16404F; overflow-wrap: anywhere; }
 .nw-article-body a { color: #16404F; font-weight: 700; }
 .nw-article-foot { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(22,64,79,.1); }
 .nw-share { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(22,64,79,.18); background: #fff; color: #16404F; font: inherit; font-weight: 800; padding: 9px 18px; border-radius: 999px; cursor: pointer; }
@@ -4067,3 +4067,12 @@ html[lang="en"] .hero-v7 .hero-photo-title { font-size: clamp(2rem, 4vw, 3.5rem)
 
 /* External survey links in the menu: small "opens in new tab" icon */
 .hedayat-dropdown .nav-ext-ico { font-size: .72em; opacity: .55; margin-inline-start: .45em; }
+
+/* Unified colours: every inner page header uses the same soft cream + gold glow (light mode). */
+html:not([data-theme="dark"]) :is(.gov-hero, .tp-hero, .media-hero, .institution-hero, .participation-hero, .access-hero, .sv-hero) {
+  background: radial-gradient(circle at 50% 0%, rgba(201, 174, 93, .13), transparent 46%), linear-gradient(180deg, #F7F4EC 0%, #FBFAF6 100%) !important;
+  border-bottom: 1px solid rgba(22, 64, 79, .07);
+}
+html:not([data-theme="dark"]) :is(.gov-hero, .tp-hero, .media-hero, .institution-hero, .participation-hero, .access-hero, .sv-hero) h1 { color: #16404F !important; }
+/* Partnerships icon matches the programs icon (navy). */
+.pp-card2#partners .track-icon { background: var(--petrol); color: #fff; }

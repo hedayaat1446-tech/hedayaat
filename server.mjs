@@ -1,8 +1,8 @@
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { createBrotliCompress, createGzip, constants as zlibConstants } from 'node:zlib';
+import { createBrotliCompress, createGzip, deflateRawSync, constants as zlibConstants } from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { dirname, extname, join, resolve, sep } from 'node:path';
@@ -457,6 +457,126 @@ async function removeNewsImages(item) {
   if (item?.thumb) await rm(join(photosDir, item.thumb), { force: true });
 }
 
+// ---------- Survey results (entered from the admin panel, shown on /surveys/results/) ----------
+const surveyResultsFile = join(dataDir, 'survey-results.json');
+const SURVEY_SLUGS = ['beneficiaries', 'volunteers', 'partners', 'staff'];
+let surveyResultsCache = null;
+
+async function readSurveyResults() {
+  if (surveyResultsCache) return surveyResultsCache;
+  try {
+    const data = JSON.parse(await readFile(surveyResultsFile, 'utf8'));
+    surveyResultsCache = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  } catch { surveyResultsCache = {}; }
+  return surveyResultsCache;
+}
+
+async function writeSurveyResults(data) {
+  await mkdir(dirname(surveyResultsFile), { recursive: true });
+  const tmp = `${surveyResultsFile}.${process.pid}.tmp`;
+  await writeFile(tmp, JSON.stringify(data, null, 2));
+  await rename(tmp, surveyResultsFile);
+  surveyResultsCache = data;
+}
+
+// Only surveys with a percentage are published.
+function publicSurveyResults(data) {
+  const out = {};
+  for (const slug of SURVEY_SLUGS) {
+    const r = data?.[slug];
+    if (r && Number.isFinite(r.percent)) out[slug] = { percent: r.percent, count: r.count || 0, period: r.period || '', periodEn: r.periodEn || '', updatedAt: r.updatedAt || '' };
+  }
+  return out;
+}
+
+// ---------- Backup: one .zip of everything the admin panel stores (downloaded from the admin panel) ----------
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(buf) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+async function listFilesRecursive(dir, prefix, out, skip = new Set()) {
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    const full = join(dir, e.name);
+    if (skip.has(full) || e.name.endsWith('.tmp')) continue;
+    if (e.isDirectory()) await listFilesRecursive(full, `${prefix}${e.name}/`, out, skip);
+    else if (e.isFile()) out.push({ full, name: `${prefix}${e.name}` });
+  }
+  return out;
+}
+
+function writeChunk(res, buf) {
+  return res.write(buf) ? Promise.resolve() : new Promise((ok) => res.once('drain', ok));
+}
+
+// Text files are compressed; photos and documents are stored as they are (already compressed).
+async function streamBackupZip(res, items) {
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const central = [];
+  let offset = 0;
+  for (const item of items) {
+    let data = item.buf;
+    if (!data) { try { data = await readFile(item.full); } catch { continue; } }
+    const name = Buffer.from(item.name, 'utf8');
+    const crc = crc32(data);
+    const deflate = /\.(json|jsonl|txt|csv|html)$/i.test(item.name) && data.length > 256;
+    const body = deflate ? deflateRawSync(data) : data;
+    const method = deflate ? 8 : 0;
+    if (offset + body.length > 0xFFFFFFF0) throw new Error('backup too large');
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6); local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(dosTime, 10); local.writeUInt16LE(dosDate, 12); local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(name.length, 26); local.writeUInt16LE(0, 28);
+    await writeChunk(res, local); await writeChunk(res, name); await writeChunk(res, body);
+    const cd = Buffer.alloc(46);
+    cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt16LE(0x0800, 8); cd.writeUInt16LE(method, 10);
+    cd.writeUInt16LE(dosTime, 12); cd.writeUInt16LE(dosDate, 14); cd.writeUInt32LE(crc, 16); cd.writeUInt32LE(body.length, 20);
+    cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(name.length, 28); cd.writeUInt32LE(offset, 42);
+    central.push(Buffer.concat([cd, name]));
+    offset += 30 + name.length + body.length;
+  }
+  const cdBuf = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(central.length, 8); end.writeUInt16LE(central.length, 10);
+  end.writeUInt32LE(cdBuf.length, 12); end.writeUInt32LE(offset, 16);
+  await writeChunk(res, cdBuf);
+  res.end(end);
+}
+
+async function collectBackupItems() {
+  const items = [];
+  const inside = (p) => resolve(p).startsWith(resolve(dataDir) + sep);
+  await listFilesRecursive(dataDir, 'data/', items);
+  if (!inside(photosDir)) await listFilesRecursive(photosDir, 'data/photos/', items);
+  if (!inside(filesDir)) await listFilesRecursive(filesDir, 'data/files/', items);
+  try { items.push({ name: 'site.json', buf: await readFile(join(process.cwd(), 'site.json')) }); } catch {}
+  const stamp = new Date().toISOString();
+  items.unshift({ name: 'اقرأني.txt', buf: Buffer.from([
+    'نسخة احتياطية من موقع مؤسسة هدايات التعليمية',
+    `تاريخ النسخة: ${stamp}`,
+    '',
+    'data/news.json ............ الأخبار',
+    'data/photos/ .............. صور المعرض وصور الأخبار',
+    'data/files/ ............... الملفات والوثائق المرفوعة',
+    'data/*.jsonl .............. الرسائل وطلبات المستفيدين والتقييمات',
+    'data/survey-results.json .. نتائج الاستبانات',
+    'site.json ................. محتوى الموقع (إعدادات المحتوى)',
+    '',
+    'احفظي هذا الملف في مكان آمن (جهازك أو OneDrive). فيه بيانات الزوار والرسائل، فلا تشاركيه.'
+  ].join('\r\n'), 'utf8') });
+  return items;
+}
+
 // ---------- Documents / files uploaded from the admin panel ----------
 const filesDir = process.env.FILES_DIR || join(dataDir, 'files');
 const filesIndexFile = join(dataDir, 'files.json');
@@ -554,7 +674,7 @@ function validateSiteConfig(site) {
   const needString = (value, name, max = 1000) => { if (!nonEmptyString(value, max)) errors.push(`${name} must be a non-empty string`); };
   const needArray = (value, name) => { if (!Array.isArray(value)) errors.push(`${name} must be an array`); };
   const allowedFragments = new Set(['home','about','vision-item','mission-item','goals','values','programs','partners','contact']);
-  const allowedRoutes = new Set(['/','/board/','/governance/','/transparency/','/accessibility/','/participation/','/en/','/en/videos/','/en/participation/','/videos/','/news/','/photos/','/en/news/','/en/photos/','/reports/','/privacy/','/thank/','/surveys/beneficiaries/','/surveys/volunteers/','/surveys/partners/','/surveys/staff/']);
+  const allowedRoutes = new Set(['/','/board/','/governance/','/transparency/','/accessibility/','/participation/','/en/','/en/videos/','/en/participation/','/videos/','/news/','/photos/','/en/news/','/en/photos/','/reports/','/privacy/','/thank/','/surveys/beneficiaries/','/surveys/volunteers/','/surveys/partners/','/surveys/staff/','/surveys/results/']);
   const validHref = (value, name, { externalOnly = false } = {}) => {
     if (!nonEmptyString(value, 1000)) { errors.push(`${name} must be a non-empty link`); return; }
     if (externalOnly) {
@@ -1664,6 +1784,53 @@ async function handleAdminApi(req, res, pathname) {
     return true;
   }
 
+  if (pathname === '/api/admin/backup' && req.method === 'GET') {
+    try {
+      const items = await collectBackupItems();
+      const day = new Date().toISOString().slice(0, 10);
+      res.writeHead(200, {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': `attachment; filename="hedayat-backup-${day}.zip"`,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      await streamBackupZip(res, items);
+    } catch (error) {
+      console.error('backup error:', error?.message || error);
+      if (!res.headersSent) json(res, 500, { ok: false, message: 'تعذر تجهيز النسخة الاحتياطية.' });
+      else res.destroy();
+    }
+    return true;
+  }
+
+  if (pathname === '/api/admin/survey-results' && req.method === 'GET') {
+    json(res, 200, { ok: true, data: await readSurveyResults(), persistentStorage: Boolean(process.env.DATA_DIR) });
+    return true;
+  }
+
+  // Save all four survey results at once. An empty percentage hides that survey from the public page.
+  if (pathname === '/api/admin/survey-results' && req.method === 'POST') {
+    let body;
+    try { body = parseRequestBody(req, await readBody(req, 8 * 1024)); }
+    catch { json(res, 400, { ok: false, message: 'طلب غير صالح.' }); return true; }
+    const next = {};
+    for (const slug of SURVEY_SLUGS) {
+      const r = body?.[slug] || {};
+      const rawPercent = String(r.percent ?? '').trim();
+      if (!rawPercent) continue;
+      const percent = Number(rawPercent);
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100) { json(res, 422, { ok: false, message: 'نسبة الرضا لازم تكون رقم من 0 إلى 100.' }); return true; }
+      const count = Number.parseInt(String(r.count ?? '').trim() || '0', 10);
+      if (!Number.isFinite(count) || count < 0 || count > 1000000) { json(res, 422, { ok: false, message: 'عدد المشاركات لازم يكون رقم صحيح.' }); return true; }
+      next[slug] = { percent: Math.round(percent * 10) / 10, count, period: cleanText(r.period, 60), periodEn: cleanText(r.periodEn, 60), updatedAt: new Date().toISOString() };
+    }
+    try {
+      await writeSurveyResults(next);
+      json(res, 200, { ok: true, message: 'تم حفظ النتائج ونشرها.', data: next });
+    } catch { json(res, 500, { ok: false, message: 'تعذر حفظ النتائج حاليًا.' }); }
+    return true;
+  }
+
   if (pathname === '/api/admin/files' && req.method === 'GET') {
     json(res, 200, { ok: true, data: publicFiles(await readFilesIndex(), false), categories: FILE_CATEGORIES, persistentStorage: Boolean(process.env.DATA_DIR) });
     return true;
@@ -1909,6 +2076,11 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname.startsWith('/uploads/files/') && (req.method === 'GET' || req.method === 'HEAD')) {
       await serveUploadedFile(req, res, pathname);
+      return;
+    }
+
+    if (pathname === '/api/survey-results' && req.method === 'GET') {
+      json(res, 200, { ok: true, data: publicSurveyResults(await readSurveyResults()) }, { 'Cache-Control': 'no-cache' });
       return;
     }
 
