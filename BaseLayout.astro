@@ -24,6 +24,7 @@ const localePairs = {
   "/surveys/volunteers/": "/en/surveys/volunteers/",
   "/surveys/partners/": "/en/surveys/partners/",
   "/surveys/staff/": "/en/surveys/staff/",
+  "/surveys/results/": "/en/surveys/results/",
   "/thank/": "/en/thank/"
 };
 const reverseLocalePairs = Object.fromEntries(Object.entries(localePairs).map(([ar, en]) => [en, ar]));
@@ -109,7 +110,8 @@ const navItems = isAr
         { label: "Beneficiaries Satisfaction Survey", href: "/en/surveys/beneficiaries/" },
         { label: "Volunteers Satisfaction Survey", href: "/en/surveys/volunteers/" },
         { label: "Partners & Stakeholders Survey", href: "/en/surveys/partners/" },
-        { label: "Staff Satisfaction Survey", href: "/en/surveys/staff/" } ] },
+        { label: "Staff Satisfaction Survey", href: "/en/surveys/staff/" },
+        { label: "Survey Results", href: "/en/surveys/results/" } ] },
       { label: "Contact Us", href: "/en/#contact", cta: true },
       { label: "Arabic", href: "/" }
     ];
@@ -127,6 +129,7 @@ const crumbMap = {
   "/surveys/volunteers/": [["رأيك يهمنا", "/participation/"], ["قياس رضا المتطوعات"]],
   "/surveys/partners/": [["رأيك يهمنا", "/participation/"], ["قياس رضا الشركاء وأصحاب المصلحة"]],
   "/surveys/staff/": [["رأيك يهمنا", "/participation/"], ["قياس رضا الموظفات"]],
+  "/surveys/results/": [["رأيك يهمنا", "/participation/"], ["نتائج الاستبانات"]],
   "/privacy/": [["سياسة الخصوصية"]],
   "/accessibility/": [["بيان إمكانية الوصول"]],
   "/thank/": [["تواصل معنا", "/#contact"], ["تم استلام رسالتك"]],
@@ -142,6 +145,7 @@ const crumbMap = {
   "/en/surveys/volunteers/": [["Your Opinion Matters", "/en/participation/"], ["Volunteers Satisfaction Survey"]],
   "/en/surveys/partners/": [["Your Opinion Matters", "/en/participation/"], ["Partners & Stakeholders Survey"]],
   "/en/surveys/staff/": [["Your Opinion Matters", "/en/participation/"], ["Staff Satisfaction Survey"]],
+  "/en/surveys/results/": [["Your Opinion Matters", "/en/participation/"], ["Survey Results"]],
   "/en/privacy/": [["Privacy Policy"]],
   "/en/accessibility/": [["Accessibility Statement"]],
   "/en/thank/": [["Contact", "/en/#contact"], ["Message received"]]
@@ -354,8 +358,8 @@ const socials = (contactInfo.social || []).filter((x) => x.url);
       })();
     </script>
 
-    <link rel="stylesheet" href="/styles/site.css?v=75" />
-    <link rel="stylesheet" href="/styles/dark-theme.css?v=75" />
+    <link rel="stylesheet" href="/styles/site.css?v=76" />
+    <link rel="stylesheet" href="/styles/dark-theme.css?v=76" />
     <slot name="head" />
   </head>
 
