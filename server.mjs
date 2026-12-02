@@ -216,6 +216,7 @@ const HTML_CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self'",
+  "frame-src 'self' https://forms.cloud.microsoft https://forms.office.com https://*.forms.office.com",
   "connect-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "script-src 'self' 'unsafe-inline'"
@@ -553,7 +554,7 @@ function validateSiteConfig(site) {
   const needString = (value, name, max = 1000) => { if (!nonEmptyString(value, max)) errors.push(`${name} must be a non-empty string`); };
   const needArray = (value, name) => { if (!Array.isArray(value)) errors.push(`${name} must be an array`); };
   const allowedFragments = new Set(['home','about','vision-item','mission-item','goals','values','programs','partners','contact']);
-  const allowedRoutes = new Set(['/','/board/','/governance/','/transparency/','/accessibility/','/participation/','/en/','/en/videos/','/en/participation/','/videos/','/news/','/photos/','/en/news/','/en/photos/','/reports/','/privacy/','/thank/']);
+  const allowedRoutes = new Set(['/','/board/','/governance/','/transparency/','/accessibility/','/participation/','/en/','/en/videos/','/en/participation/','/videos/','/news/','/photos/','/en/news/','/en/photos/','/reports/','/privacy/','/thank/','/surveys/beneficiaries/','/surveys/volunteers/','/surveys/partners/','/surveys/staff/']);
   const validHref = (value, name, { externalOnly = false } = {}) => {
     if (!nonEmptyString(value, 1000)) { errors.push(`${name} must be a non-empty link`); return; }
     if (externalOnly) {
@@ -1975,4 +1976,33 @@ server.requestTimeout = 300000;
 server.headersTimeout = 15000;
 server.keepAliveTimeout = 5000;
 server.maxHeadersCount = 100;
+// One-time publishing of news shipped with the site (news-seed.json in the repository).
+// Each seeded id is recorded, so an item deleted later from the admin panel is not re-added.
+async function seedNewsFromFile() {
+  let seeds;
+  try { seeds = JSON.parse(await readFile(resolve(process.cwd(), 'news-seed.json'), 'utf8')); } catch { return; }
+  if (!Array.isArray(seeds) || !seeds.length) return;
+  const markerFile = join(dataDir, 'news-seeded.json');
+  let done = [];
+  try { done = JSON.parse(await readFile(markerFile, 'utf8')); if (!Array.isArray(done)) done = []; } catch {}
+  const list = await readNews();
+  const added = [];
+  for (const s of seeds) {
+    const id = cleanText(s.id, 80);
+    if (!id || done.includes(id)) continue;
+    done.push(id);
+    if (list.some((n) => n.id === id)) continue;
+    const title = cleanText(s.title, 200); const body = cleanLongText(s.body, 20000);
+    if (!title || !body) continue;
+    added.push({ id, title, titleEn: cleanText(s.titleEn, 200), body, bodyEn: cleanLongText(s.bodyEn, 20000),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(String(s.date || '')) ? s.date : new Date().toISOString().slice(0, 10),
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+  }
+  if (added.length) await writeNews([...list, ...added]);
+  await mkdir(dirname(markerFile), { recursive: true });
+  await writeFile(markerFile, JSON.stringify(done, null, 2));
+  if (added.length) console.log(`Published ${added.length} seeded news item(s).`);
+}
+
+seedNewsFromFile().catch((error) => console.error('news seed error:', error?.message || error));
 server.listen(port, '0.0.0.0', () => console.log(`Hedayaat site on ${port}`));

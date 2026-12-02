@@ -4062,3 +4062,8 @@ html[lang="en"] .hero-v7 .hero-photo-title { font-size: clamp(2rem, 4vw, 3.5rem)
 .hero-v7 .hero-photo-lead { margin-inline: auto; }
 .hero-v7 .hero-photo-actions { justify-content: center; }
 .hero-v7 .occasion-greeting { align-self: center; }
+/* Keep web addresses left-to-right inside Arabic text */
+.nw-article-body a { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+
+/* External survey links in the menu: small "opens in new tab" icon */
+.hedayat-dropdown .nav-ext-ico { font-size: .72em; opacity: .55; margin-inline-start: .45em; }

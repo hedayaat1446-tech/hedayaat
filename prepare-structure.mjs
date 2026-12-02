@@ -23,6 +23,8 @@ const maps = [
   ['en.astro', 'src/pages/en/index.astro'],
   ['en-videos.astro', 'src/pages/en/videos.astro'],
   ['en-participation.astro', 'src/pages/en/participation.astro'],
+  ['survey.astro', 'src/pages/surveys/[slug].astro'],
+  ['en-survey.astro', 'src/pages/en/surveys/[slug].astro'],
   ['en-board.astro', 'src/pages/en/board.astro'],
   ['en-governance.astro', 'src/pages/en/governance.astro'],
   ['en-transparency.astro', 'src/pages/en/transparency.astro'],
@@ -53,6 +55,7 @@ const maps = [
   ['hero_image1.jpeg', 'public/hero_image1.jpeg'],
   ['favicon.ico', 'public/favicon.ico'],
   ['social-preview.jpg', 'public/social-preview.jpg'],
+  ['social-preview-en.jpg', 'public/social-preview-en.jpg'],
   ['hero-lighthouse.svg', 'public/hero-lighthouse.svg'],
   ['hero-lighthouse-photo.jpg', 'public/hero-lighthouse-photo.jpg'],
   ['hero-lighthouse-photo.webp', 'public/hero-lighthouse-photo.webp'],
@@ -193,9 +196,8 @@ for (const [, to] of maps) {
   const isEnglish =
     to.startsWith('src/pages/en/');
 
-  const prefix = isEnglish
-    ? '../../'
-    : '../';
+  // One "../" per folder below src/pages (pages in sub-folders such as surveys/ need more).
+  const prefix = '../'.repeat(to.split('/').length - 2);
 
   pageText = pageText
     .replace(

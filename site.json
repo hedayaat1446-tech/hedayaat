@@ -3,7 +3,7 @@
     "title": "مؤسسة هدايات التعليمية",
     "description": "مؤسسة هدايات التعليمية - منارة هدى لتعميق الوعي المجتمعي ونشر المعارف الصحيحة عبر برامج نوعية بخبرات مؤهلة وطرق ميسرة وجاذبة.",
     "url": "https://hedayaat-production.up.railway.app",
-    "ogImage": "/social-preview.jpg?v=2",
+    "ogImage": "/social-preview.jpg?v=3",
     "locale": "ar_SA",
     "siteName": "مؤسسة هدايات التعليمية"
   },
@@ -14,6 +14,12 @@
     "nationalCenterLogo": "/national-center-logo.png",
     "trusteesBoard": "/trustees-board.png"
   },
+  "surveys": [
+    { "slug": "beneficiaries", "title": "قياس رضا المستفيدات", "titleEn": "Beneficiaries Satisfaction Survey", "link": "https://forms.cloud.microsoft/r/qP1hDqwYKC", "embed": "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAANAAppL2WJUNlIwTFpZRlUwWFhFSTU4TlQ2QklHSEQyRy4u&embed=true" },
+    { "slug": "volunteers", "title": "قياس رضا المتطوعات", "titleEn": "Volunteers Satisfaction Survey", "link": "https://forms.cloud.microsoft/r/MTz8Fv0NvM", "embed": "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAANAAppL2WJUMTExSEc2VE82TzIyRU1RT1BUN0JEMDM3OC4u&embed=true" },
+    { "slug": "partners", "title": "قياس رضا الشركاء وأصحاب المصلحة", "titleEn": "Partners & Stakeholders Survey", "link": "https://forms.cloud.microsoft/r/KCfX7Tympn", "embed": "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAANAAppL2WJUOTFWNUdXMzlJWTNLRUgzWkdTQ1ZOOTZDUi4u&embed=true" },
+    { "slug": "staff", "title": "قياس رضا الموظفات", "titleEn": "Staff Satisfaction Survey", "link": "https://forms.cloud.microsoft/r/qusVzJuzau", "embed": "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAANAAppL2WJUOFlERjIzVFZaNFc5NUwwN0g4V0lKUjU2NC4u&embed=true" }
+  ],
   "nav": [
     {
       "enabled": true,
@@ -80,8 +86,14 @@
     },
     {
       "enabled": true,
-      "label": "مشاركة المستفيد",
-      "href": "/participation/"
+      "label": "رأيك يهمنا",
+      "children": [
+        { "label": "مركز مشاركة المستفيد", "href": "/participation/" },
+        { "label": "قياس رضا المستفيدات", "href": "/surveys/beneficiaries/" },
+        { "label": "قياس رضا المتطوعات", "href": "/surveys/volunteers/" },
+        { "label": "قياس رضا الشركاء وأصحاب المصلحة", "href": "/surveys/partners/" },
+        { "label": "قياس رضا الموظفات", "href": "/surveys/staff/" }
+      ]
     },
     {
       "enabled": true,
@@ -118,12 +130,12 @@
       {
         "title": "رؤيتنا",
         "icon": "bi bi-eye",
-        "text": "وعيٌ يحصّن الفرد والمجتمع من الانحرافات الفكرية والقيمية."
+        "text": "مؤسسة رائدة موثوقة متخصصة في تقديم معرفة أصيلة رافدة للقيم العليا للوطن."
       },
       {
         "title": "رسالتنا",
         "icon": "bi bi-compass",
-        "text": "تقديم محتوى علمي موثوق وبرامج نوعية تبني القناعات وتعزّز الهوية والقيم."
+        "text": "منارة هدى لتعميق الوعي المجتمعي ونشر المعارف الصحيحة من خلال برامج نوعية وخبرات مؤهلة وطرق ميسرة وجاذبة."
       },
       {
         "title": "منهجنا",
