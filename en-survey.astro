@@ -1,0 +1,74 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import site from "../../../content/site-en.json";
+// The survey list lives in the Arabic site.json (with titleEn for English).
+import arSite from "../../../content/site.json";
+
+// One page per survey in site.json → "surveys". Put the Microsoft Forms embed address in "embed";
+// without it the page shows a button that opens the form ("link") in a new tab.
+export function getStaticPaths() {
+  return (arSite.surveys || []).map((s) => ({ params: { slug: s.slug }, props: { s } }));
+}
+const { s } = Astro.props;
+const others = (arSite.surveys || []).filter((x) => x.slug !== s.slug);
+const meta = { ...site.meta, title: `${s.titleEn} | Hedayat Educational Foundation`, description: `${s.titleEn} — share your feedback to help Hedayat improve its programs and services.` };
+---
+<BaseLayout meta={meta} lang="en" dir="ltr">
+  <main id="main-content" class="sv-page">
+    <section class="sv-hero" aria-labelledby="sv-title">
+      <span class="sv-kicker"><i class="bi bi-chat-dots" aria-hidden="true"></i> Your Opinion Matters</span>
+      <h1 id="sv-title">{s.titleEn}</h1>
+    </section>
+
+    <section class="sv-body">
+      {s.embed ? (
+        <div class="sv-card sv-frame">
+          <iframe src={s.embed} title={s.titleEn} loading="lazy" allowfullscreen></iframe>
+        </div>
+      ) : (
+        <div class="sv-card sv-open">
+          <i class="bi bi-ui-checks" aria-hidden="true"></i>
+          <p>The survey opens in Microsoft Forms and takes only a few minutes.</p>
+          <a class="sv-btn" href={s.link} target="_blank" rel="noopener" data-no-viewer>Start the survey <i class="bi bi-box-arrow-up-left" aria-hidden="true"></i></a>
+        </div>
+      )}
+      {s.embed && <p class="sv-alt">Form not showing? <a href={s.link} target="_blank" rel="noopener" data-no-viewer>Open it in a new tab</a></p>}
+
+      {others.length > 0 && (
+        <nav class="sv-others" aria-label="Other surveys">
+          <h2>Other surveys</h2>
+          <div>{others.map((o) => <a href={`/en/surveys/${o.slug}/`}>{o.titleEn}</a>)}</div>
+        </nav>
+      )}
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .sv-hero{padding:64px 20px 40px;text-align:center;background:radial-gradient(circle at 10% 20%,rgba(190,174,89,.12),transparent 28%),linear-gradient(135deg,#EAF1F3,#fff 58%,#eaf3f3)}
+  .sv-kicker{display:inline-flex;align-items:center;gap:8px;padding:8px 15px;border-radius:999px;background:#EAF1F3;color:#16404F;font-weight:900}
+  .sv-hero h1{font-size:clamp(1.9rem,4.6vw,3.2rem);margin:18px 0 0;color:#16404F;font-weight:950;text-wrap:balance}
+  .sv-body{max-width:880px;margin:auto;padding:34px 16px 70px}
+  .sv-card{background:#fff;border:1px solid rgba(22,64,79,.12);border-radius:22px;box-shadow:0 14px 36px rgba(22,64,79,.07);overflow:hidden}
+  .sv-frame iframe{display:block;width:100%;height:min(1100px,82vh);min-height:560px;border:0;background:#fff}
+  .sv-open{text-align:center;padding:42px 22px}
+  .sv-open>i{font-size:2.4rem;color:#C9AE5D}
+  .sv-open p{margin:12px auto 22px;color:#4f5f63;line-height:1.9}
+  .sv-btn{display:inline-flex;align-items:center;gap:9px;padding:13px 26px;border-radius:12px;background:#16404F;color:#fff!important;font-weight:900;text-decoration:none}
+  .sv-btn:hover{background:#1B4B5C}
+  .sv-alt{text-align:center;margin:14px 0 0;color:#5f6d70;font-size:.92rem}
+  .sv-alt a{color:#16404F;font-weight:800}
+  .sv-others{margin-top:44px;text-align:center}
+  .sv-others h2{font-size:1.15rem;color:#16404F;font-weight:900;margin:0 0 14px}
+  .sv-others div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+  .sv-others a{padding:10px 16px;border-radius:999px;border:1px solid rgba(22,64,79,.18);background:#fff;color:#16404F;font-weight:800;text-decoration:none}
+  .sv-others a:hover{border-color:#C9AE5D}
+  :global(html[data-theme="dark"]) .sv-hero{background:linear-gradient(135deg,#123441,#0C2129)}
+  :global(html[data-theme="dark"]) .sv-kicker{background:rgba(255,255,255,.08);color:#D2B866}
+  :global(html[data-theme="dark"]) .sv-hero h1,:global(html[data-theme="dark"]) .sv-others h2{color:#F1EBDA}
+  :global(html[data-theme="dark"]) .sv-open,:global(html[data-theme="dark"]) .sv-others a{background:#132b34;color:#F1EBDA;border-color:rgba(255,255,255,.12)}
+  :global(html[data-theme="dark"]) .sv-open p,:global(html[data-theme="dark"]) .sv-alt{color:rgba(241,235,218,.75)}
+  :global(html[data-theme="dark"]) .sv-alt a{color:#D2B866}
+  :global(html[data-theme="dark"]) .sv-frame{border-color:rgba(255,255,255,.12)}
+  @media(max-width:620px){.sv-hero{padding:42px 14px 30px}.sv-body{padding:22px 12px 56px}.sv-card{border-radius:16px}.sv-frame iframe{height:78vh;min-height:520px}}
+</style>

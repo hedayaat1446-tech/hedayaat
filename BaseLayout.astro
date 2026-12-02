@@ -20,6 +20,10 @@ const localePairs = {
   "/photos/": "/en/photos/",
   "/videos/": "/en/videos/",
   "/participation/": "/en/participation/",
+  "/surveys/beneficiaries/": "/en/surveys/beneficiaries/",
+  "/surveys/volunteers/": "/en/surveys/volunteers/",
+  "/surveys/partners/": "/en/surveys/partners/",
+  "/surveys/staff/": "/en/surveys/staff/",
   "/thank/": "/en/thank/"
 };
 const reverseLocalePairs = Object.fromEntries(Object.entries(localePairs).map(([ar, en]) => [en, ar]));
@@ -100,7 +104,12 @@ const navItems = isAr
         { label: "Financial Reports", href: "/en/reports/" } ] },
       { label: "Media Center", children: [
         { label: "News", href: "/en/news/" }, { label: "Photos", href: "/en/photos/" }, { label: "Video", href: "/en/videos/" } ] },
-      { label: "Participation", href: "/en/participation/" },
+      { label: "Your Opinion Matters", children: [
+        { label: "Participation Center", href: "/en/participation/" },
+        { label: "Beneficiaries Satisfaction Survey", href: "/en/surveys/beneficiaries/" },
+        { label: "Volunteers Satisfaction Survey", href: "/en/surveys/volunteers/" },
+        { label: "Partners & Stakeholders Survey", href: "/en/surveys/partners/" },
+        { label: "Staff Satisfaction Survey", href: "/en/surveys/staff/" } ] },
       { label: "Contact Us", href: "/en/#contact", cta: true },
       { label: "Arabic", href: "/" }
     ];
@@ -113,7 +122,11 @@ const crumbMap = {
   "/videos/": [["المركز الإعلامي"], ["الفيديو"]],
   "/news/": [["المركز الإعلامي"], ["آخر الأخبار"]],
   "/photos/": [["المركز الإعلامي"], ["الصور"]],
-  "/participation/": [["مشاركة المستفيد"]],
+  "/participation/": [["رأيك يهمنا"], ["مركز مشاركة المستفيد"]],
+  "/surveys/beneficiaries/": [["رأيك يهمنا", "/participation/"], ["قياس رضا المستفيدات"]],
+  "/surveys/volunteers/": [["رأيك يهمنا", "/participation/"], ["قياس رضا المتطوعات"]],
+  "/surveys/partners/": [["رأيك يهمنا", "/participation/"], ["قياس رضا الشركاء وأصحاب المصلحة"]],
+  "/surveys/staff/": [["رأيك يهمنا", "/participation/"], ["قياس رضا الموظفات"]],
   "/privacy/": [["سياسة الخصوصية"]],
   "/accessibility/": [["بيان إمكانية الوصول"]],
   "/thank/": [["تواصل معنا", "/#contact"], ["تم استلام رسالتك"]],
@@ -125,6 +138,10 @@ const crumbMap = {
   "/en/news/": [["Media Center"], ["News"]],
   "/en/photos/": [["Media Center"], ["Photos"]],
   "/en/participation/": [["Beneficiary Participation"]],
+  "/en/surveys/beneficiaries/": [["Your Opinion Matters", "/en/participation/"], ["Beneficiaries Satisfaction Survey"]],
+  "/en/surveys/volunteers/": [["Your Opinion Matters", "/en/participation/"], ["Volunteers Satisfaction Survey"]],
+  "/en/surveys/partners/": [["Your Opinion Matters", "/en/participation/"], ["Partners & Stakeholders Survey"]],
+  "/en/surveys/staff/": [["Your Opinion Matters", "/en/participation/"], ["Staff Satisfaction Survey"]],
   "/en/privacy/": [["Privacy Policy"]],
   "/en/accessibility/": [["Accessibility Statement"]],
   "/en/thank/": [["Contact", "/en/#contact"], ["Message received"]]
@@ -337,8 +354,8 @@ const socials = (contactInfo.social || []).filter((x) => x.url);
       })();
     </script>
 
-    <link rel="stylesheet" href="/styles/site.css?v=74" />
-    <link rel="stylesheet" href="/styles/dark-theme.css?v=74" />
+    <link rel="stylesheet" href="/styles/site.css?v=75" />
+    <link rel="stylesheet" href="/styles/dark-theme.css?v=75" />
     <slot name="head" />
   </head>
 
@@ -364,7 +381,7 @@ const socials = (contactInfo.social || []).filter((x) => x.url);
                   <li class={`nav-item dropdown hedayat-nav-group${item.children.some((c) => isCurrent(c.href)) ? " is-current" : ""}`}>
                     <button class="nav-link dropdown-toggle nav-dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-display="static" aria-expanded="false">{item.label}</button>
                     <ul class="dropdown-menu hedayat-dropdown">
-                      {item.children.map((c) => (<li><a class={`dropdown-item${isCurrent(c.href) ? " active" : ""}`} href={c.href} aria-current={isCurrent(c.href) ? "page" : undefined}>{c.label}</a></li>))}
+                      {item.children.map((c) => (<li><a class={`dropdown-item${isCurrent(c.href) ? " active" : ""}`} href={c.href} aria-current={isCurrent(c.href) ? "page" : undefined} {...(/^https?:/.test(c.href || "") ? { target: "_blank", rel: "noopener", "data-no-viewer": "" } : {})}>{c.label}{/^https?:/.test(c.href || "") && <i class="bi bi-box-arrow-up-left nav-ext-ico" aria-hidden="true"></i>}</a></li>))}
                     </ul>
                   </li>
                 ) : (
